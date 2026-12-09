@@ -6,9 +6,7 @@ describe Purl do
   end
 
   describe Purl::PackageURL do
-    # =========================================================================
     # Validation tests
-    # =========================================================================
     describe "validation" do
       it "raises on empty type" do
         expect_raises(Purl::Error, /type must not be empty/) do
@@ -115,9 +113,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Type normalization
-    # =========================================================================
     describe "type normalization" do
       it "normalizes type to lowercase" do
         p = Purl::PackageURL.new("NPM", nil, "lodash")
@@ -130,9 +126,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Type-specific name normalization
-    # =========================================================================
     describe "name normalization" do
       it "normalizes pypi name: underscores to hyphens and lowercase" do
         p = Purl::PackageURL.new("pypi", nil, "My_Package")
@@ -324,9 +318,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Type-specific namespace normalization
-    # =========================================================================
     describe "namespace normalization" do
       it "preserves npm namespace case" do
         # The npm scope is case sensitive per the npm type definition.
@@ -414,9 +406,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Type-specific version normalization
-    # =========================================================================
     describe "version normalization" do
       it "lowercases huggingface version (case-insensitive model ref)" do
         p = Purl::PackageURL.new("huggingface", "microsoft", "deberta", "MAIN-ABC123")
@@ -503,9 +493,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Qualifiers (Hash-based)
-    # =========================================================================
     describe "qualifiers" do
       # ECMA-427: "Each key shall be unique among all the keys of the
       # qualifiers component."
@@ -585,9 +573,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Subpath normalization
-    # =========================================================================
     describe "subpath normalization" do
       it "removes empty segments" do
         p = Purl::PackageURL.new("npm", nil, "pkg", nil, nil, "src//main")
@@ -670,9 +656,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # #to_s
-    # =========================================================================
     describe "#to_s" do
       it "returns purl with all components" do
         quals = {"repository_url" => "https://example.com"}
@@ -725,9 +709,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # .parse
-    # =========================================================================
     describe ".parse" do
       # The version separator can only live in the last path segment, so an
       # unencoded npm scope is a namespace rather than a version marker.
@@ -896,9 +878,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Equality and hash
-    # =========================================================================
     describe "equality" do
       it "considers identical purls equal" do
         a = Purl::PackageURL.new("npm", "@scope", "pkg", "1.0.0")
@@ -944,9 +924,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Roundtrip tests
-    # =========================================================================
     describe "roundtrip" do
       it "can parse what it generates" do
         original = Purl::PackageURL.new("gem", nil, "rails", "7.0.0")
@@ -1003,9 +981,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Official spec test cases
-    # =========================================================================
     describe "spec compliance" do
       it "handles npm scoped package" do
         p = Purl::PackageURL.parse("pkg:npm/%40angular/animation@12.3.1")
@@ -1155,12 +1131,8 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # %2F preservation in segments (security: SBOM matching collisions)
-    # =========================================================================
-    # =========================================================================
     # Percent-encoding rules (ECMA-427 clause 5.4)
-    # =========================================================================
     describe "percent-encoding" do
       # "the colon ':' ... shall not be percent-encoded, whether used as a
       # Separator Character or otherwise"
@@ -1264,9 +1236,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Subpath traversal hardening
-    # =========================================================================
     describe "subpath traversal" do
       it "rejects traversal hidden behind a percent-encoded slash" do
         # The decoded segment "../bar" contains a slash, which how-to-parse
@@ -1294,9 +1264,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Qualifier key validation in the parser
-    # =========================================================================
     describe "qualifier key validation" do
       it "rejects percent-encoded qualifier keys" do
         expect_raises(Purl::Error, /Invalid qualifier key/) do
@@ -1334,9 +1302,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Per-type component rules (purl type definitions)
-    # =========================================================================
     describe "type rules" do
       it "requires a namespace for a type whose definition demands one" do
         expect_raises(Purl::Error, /type 'swift' requires a namespace/) do
@@ -1581,9 +1547,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Repository-path names (git)
-    # =========================================================================
     describe "slashed names" do
       it "strips redundant slashes before a git host" do
         p = Purl::PackageURL.parse("pkg:git///github.com/org/repo@v1")
@@ -1637,9 +1601,7 @@ describe Purl do
       end
     end
 
-    # =========================================================================
     # Invalid UTF-8
-    # =========================================================================
     describe "invalid UTF-8" do
       it "rejects a percent-encoded byte sequence that is not UTF-8" do
         ["pkg:npm/%FF", "pkg:npm/%C3/a", "pkg:npm/a@%FF", "pkg:npm/a?k=%FF", "pkg:npm/a#%FF"].each do |input|

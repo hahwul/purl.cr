@@ -13,7 +13,7 @@ module Purl
       remainder = purl_string.strip
       raise Purl::Error.new("Invalid Package URL: empty string") if remainder.empty?
 
-      # Step 1: Split off the subpath from the right side using `#`
+      # Split the subpath and qualifiers from the right before parsing the package coordinates.
       subpath : String? = nil
       if idx = remainder.rindex('#')
         raw_subpath = remainder[(idx + 1)..]
@@ -22,7 +22,6 @@ module Purl
         subpath = decode_path(raw_subpath, "subpath")
       end
 
-      # Step 2: Split off the qualifiers from the right side using `?`
       qualifiers : Hash(String, String)? = nil
       if idx = remainder.rindex('?')
         qualifiers_raw = remainder[(idx + 1)..]
@@ -31,7 +30,6 @@ module Purl
         qualifiers = parse_qualifiers(qualifiers_raw)
       end
 
-      # Step 3: Split off scheme from left side using `:` - must be `pkg`
       idx = remainder.index(':')
       raise Purl::Error.new("Invalid Package URL: missing 'pkg:' scheme") unless idx
       scheme = remainder[...idx]
@@ -44,13 +42,11 @@ module Purl
       # Remove leading slashes (e.g., "pkg://type/..." → "type/...")
       remainder = remainder.lstrip('/')
 
-      # Step 4: Split off type from left side using first `/`
       idx = remainder.index('/')
       raise Purl::Error.new("Invalid Package URL: missing type or name") unless idx
       type = remainder[...idx].downcase(Unicode::CaseOptions::ASCII)
       remainder = remainder[(idx + 1)..]
 
-      # Step 5: Split off the opaque version from the name.
       version : String? = nil
       if idx = version_separator_index(remainder)
         version = Encoder.decode(remainder[(idx + 1)..])
