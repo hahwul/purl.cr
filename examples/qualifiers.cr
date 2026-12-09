@@ -1,11 +1,9 @@
 require "../src/purl"
 
-# =============================================================================
 # Qualifiers Example
-# =============================================================================
 # Demonstrates working with Package URL qualifiers
 
-# --- Creating purls with qualifiers ---
+# Creating purls with qualifiers
 
 # Debian package with architecture and distro
 deb = Purl::PackageURL.new(
@@ -38,7 +36,7 @@ maven = Purl::PackageURL.new(
 )
 puts "Maven purl: #{maven}"
 
-# --- Accessing qualifiers ---
+# Accessing qualifiers
 
 puts "\n--- Accessing Qualifiers ---"
 purl = Purl::PackageURL.parse("pkg:deb/debian/curl@7.50.3-1?arch=amd64&distro=jessie")
@@ -49,7 +47,7 @@ if quals = purl.qualifiers
   puts "distro: #{quals["distro"]}"
 end
 
-# --- Creating a new purl with different qualifiers ---
+# Creating a new purl with different qualifiers
 
 puts "\n--- Creating with Qualifiers ---"
 purl = Purl::PackageURL.new("npm", nil, "express", "4.18.0")
@@ -59,7 +57,7 @@ purl_with_quals = Purl::PackageURL.new("npm", nil, "express", "4.18.0",
   qualifiers: {"engine" => "node", "runtime" => "v18"})
 puts "With:    #{purl_with_quals}"
 
-# --- Qualifier key normalization ---
+# Qualifier key normalization
 
 puts "\n--- Key Normalization ---"
 # Keys are automatically lowercased, empty values are discarded
@@ -75,7 +73,7 @@ puts "Normalized: #{purl}"
 puts "Qualifiers: #{purl.qualifiers}"
 # Keys are lowercased and "empty" is dropped.
 
-# --- Qualifiers are sorted alphabetically in output ---
+# Qualifiers are sorted alphabetically in output
 
 puts "\n--- Alphabetical Sorting ---"
 purl = Purl::PackageURL.new(

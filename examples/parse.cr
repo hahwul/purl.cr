@@ -1,8 +1,6 @@
 require "../src/purl"
 
-# =============================================================================
 # Parsing Example
-# =============================================================================
 # Demonstrates parsing Package URL strings with purl.cr
 
 purl_strings = [
@@ -32,7 +30,7 @@ purl_strings.each do |str|
   puts ""
 end
 
-# --- Error handling ---
+# Error handling
 
 puts "--- Error Handling ---"
 invalid_inputs = [

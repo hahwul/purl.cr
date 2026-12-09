@@ -1,11 +1,9 @@
 require "../src/purl"
 
-# =============================================================================
 # Basic Usage Example
-# =============================================================================
 # Demonstrates creating and using Package URLs with purl.cr
 
-# --- Creating Package URLs from components ---
+# Creating Package URLs from components
 
 # Simple package (type + name only)
 purl = Purl::PackageURL.new("gem", nil, "rails")
@@ -43,7 +41,7 @@ purl = Purl::PackageURL.new(
 puts "GitHub:     #{purl}"
 # => pkg:github/hahwul/purl.cr@v0.2.0#src/purl.cr
 
-# --- Accessing components ---
+# Accessing components
 
 puts "\n--- Component Access ---"
 purl = Purl::PackageURL.new("npm", "@angular", "animation", "12.3.1")
@@ -54,7 +52,7 @@ puts "Version:    #{purl.version}"
 puts "Qualifiers: #{purl.qualifiers}"
 puts "Subpath:    #{purl.subpath}"
 
-# --- Equality ---
+# Equality
 
 puts "\n--- Equality ---"
 a = Purl::PackageURL.new("npm", "@babel", "core", "7.20.0")
