@@ -105,18 +105,21 @@ module Purl
       if @type.in?(TypeRules::SLASHED_NAME_TYPES)
         write_path(io, "/", @name)
       else
-        io << "/" << Encoder.encode_literal(@name)
+        io << "/"
+        Encoder.encode_literal(@name, io)
       end
 
       if ver = @version
-        io << "@" << Encoder.encode_literal(ver)
+        io << "@"
+        Encoder.encode_literal(ver, io)
       end
 
       if quals = @qualifiers
         io << "?"
         quals.keys.sort!.each_with_index do |key, i|
           io << "&" if i > 0
-          io << key << "=" << Encoder.encode_literal(quals[key])
+          io << key << "="
+          Encoder.encode_literal(quals[key], io)
         end
       end
 
@@ -129,7 +132,7 @@ module Purl
       io << prefix
       path.split('/').each_with_index do |segment, index|
         io << "/" if index > 0
-        io << Encoder.encode_literal(segment)
+        Encoder.encode_literal(segment, io)
       end
     end
 
