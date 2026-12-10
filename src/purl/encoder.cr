@@ -4,6 +4,7 @@ module Purl
   # Handles percent-encoding/decoding of purl components.
   module Encoder
     private MALFORMED_ESCAPE = /%(?![0-9A-Fa-f]{2})/
+    private HEX_DIGITS       = "0123456789ABCDEF"
 
     # Checks the syntax of percent escapes without decoding the string.
     def self.valid_percent_encoding?(value : String) : Bool
@@ -50,8 +51,7 @@ module Purl
           io << char
         else
           char.each_byte do |byte|
-            io << '%'
-            io << byte.to_s(16, upcase: true).rjust(2, '0')
+            io << '%' << HEX_DIGITS[(byte >> 4)] << HEX_DIGITS[(byte & 0x0f)]
           end
         end
       end

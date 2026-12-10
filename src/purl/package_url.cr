@@ -130,9 +130,11 @@ module Purl
 
     private def write_path(io : IO, prefix : String, path : String) : Nil
       io << prefix
-      path.split('/').each_with_index do |segment, index|
-        io << "/" if index > 0
+      separator = ""
+      path.split('/') do |segment|
+        io << separator
         Encoder.encode_literal(segment, io)
+        separator = "/"
       end
     end
 
