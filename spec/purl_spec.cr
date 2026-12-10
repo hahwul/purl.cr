@@ -1621,3 +1621,11 @@ describe Purl do
     end
   end
 end
+
+describe Purl::Encoder do
+  it "rejects invalid UTF-8 through the percent-encoding helpers" do
+    invalid = String.new(Bytes[0xff])
+    Purl::Encoder.valid_percent_encoding?(invalid).should be_false
+    expect_raises(Purl::Error, /Invalid percent-encoding/) { Purl::Encoder.decode(invalid) }
+  end
+end
