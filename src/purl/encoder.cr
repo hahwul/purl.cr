@@ -30,7 +30,7 @@ module Purl
 
     # Percent-encode a decoded component or a single segment of a path.
     def self.encode_literal(value : String) : String
-      String.build { |io| percent_encode(value, io) }
+      String.build { |io| encode_literal(value, io) }
     end
 
     # ECMA-427 clause 5.4 lists what is left alone: the alphanumeric
@@ -43,7 +43,8 @@ module Purl
         char == '-' || char == '.' || char == '_' || char == '~' || char == ':'
     end
 
-    private def self.percent_encode(value : String, io : IO) : Nil
+    # Writes the encoded component directly to an IO.
+    def self.encode_literal(value : String, io : IO) : Nil
       value.each_char do |char|
         if safe_char?(char)
           io << char
