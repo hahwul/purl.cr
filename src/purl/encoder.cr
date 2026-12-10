@@ -7,14 +7,14 @@ module Purl
 
     # Checks the syntax of percent escapes without decoding the string.
     def self.valid_percent_encoding?(value : String) : Bool
-      !MALFORMED_ESCAPE.matches?(value)
+      value.valid_encoding? && !MALFORMED_ESCAPE.matches?(value)
     end
 
     # Decode a component exactly once. URI.decode leaves malformed escapes
     # as literal text, but a PURL's percent escapes must follow RFC 3986.
     def self.decode(value : String) : String
       unless valid_percent_encoding?(value)
-        raise Purl::Error.new("Invalid percent-encoding in '#{value}'")
+        raise Purl::Error.new("Invalid percent-encoding in #{value.inspect}")
       end
       URI.decode(value)
     end
