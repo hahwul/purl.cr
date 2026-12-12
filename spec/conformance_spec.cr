@@ -61,6 +61,20 @@ describe "purl-spec conformance suite" do
   fixtures = Dir.glob(File.join(__DIR__, "fixtures", "purl-spec", "**", "*.json")).sort
   fixtures.should_not be_empty
 
+  it "keeps each exception tied to one upstream case and its original group" do
+    cases = fixtures.flat_map { |path| JSON.parse(File.read(path))["tests"].as_a }
+    ids = cases.map(&.["test_case_id"].as_s)
+    ids.uniq.should eq(ids)
+    (REPAIR_KEYS + ["git-001"]).each do |id|
+      test = cases.find! { |entry| entry["test_case_id"].as_s == id }
+      test["test_group"].as_s.should eq(id == "maven-014" ? "required" : "recommended")
+      if id == "git-001"
+        test["expected_output"].as_s.should eq(test["input"].as_s.downcase)
+        test["expected_output"].as_s.should_not eq(test["input"].as_s)
+      end
+    end
+  end
+
   fixtures.each do |path|
     JSON.parse(File.read(path))["tests"].as_a.each_with_index do |test, index|
       description = test["description"].as_s

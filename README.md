@@ -53,6 +53,13 @@ purl = Purl::PackageURL.parse("pkg:generic/lib?Arch=Arm64", normalize_qualifier_
 puts purl.to_s # => "pkg:generic/lib?arch=Arm64"
 ```
 
+## Conformance checks
+
+Run `crystal spec` to exercise the vendored ECMA-427 cases and seeded
+round trips. The [fixture notes](spec/fixtures/purl-spec/README.md) explain
+the mixed-case key cases and the case-sensitive git path. Start CI manually
+to compare the vendored suite with upstream without updating any files.
+
 ## Contributing
 
 1. Fork it (<https://github.com/hahwul/purl.cr/fork>)

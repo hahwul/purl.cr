@@ -113,8 +113,8 @@ module Purl
 
       uri = URI.parse(url)
       host = uri.host
-      unless uri.scheme.in?(YOCTO_REPOSITORY_SCHEMES) && host && !host.empty? &&
-             host.valid_encoding? && !INVALID_HOST_CHARACTER.matches?(host)
+      if !uri.scheme.in?(YOCTO_REPOSITORY_SCHEMES) || !host || host.empty? ||
+         !host.valid_encoding? || INVALID_HOST_CHARACTER.matches?(host)
         raise Purl::Error.new("Invalid repository_url for type 'yocto': expected an https, http, ssh, or git URL")
       end
       if (port = uri.port) && !port.in?(0..65535)
