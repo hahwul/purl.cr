@@ -33,3 +33,19 @@ jobs:
             crystal run "$f"
             echo "::endgroup::"
           done
+
+  fixture-drift:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: package-url/purl-spec
+          path: upstream
+          persist-credentials: false
+      - name: Compare vendored tests with upstream
+        run: |
+          fixtures=spec/fixtures/purl-spec
+          diff -u "$fixtures/specification-test.json" upstream/tests/spec/specification-test.json
+          diff -ru "$fixtures/types" upstream/tests/types

@@ -57,9 +57,9 @@ module Purl
       # ECMA-427 5.4: a component string is UTF-8. Invalid bytes (e.g. a
       # percent-decoded `%FF`) would crash the regex-based normalization or be
       # silently re-encoded as U+FFFD, so the purl is rejected instead.
-      components = [type, namespace, name, version, subpath]
-      qualifiers.try &.each { |key, value| components << key << value }
-      unless components.all? { |c| c.nil? || c.valid_encoding? }
+      components = {type, namespace, name, version, subpath}
+      if components.any? { |component| component && !component.valid_encoding? } ||
+         qualifiers.try(&.any? { |key, value| !key.valid_encoding? || !value.valid_encoding? })
         raise Purl::Error.new("Invalid Package URL: components must be valid UTF-8")
       end
 
