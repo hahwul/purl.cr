@@ -160,8 +160,10 @@ module Purl
     end
 
     # Parses a Package URL string and returns a PackageURL instance.
-    def self.parse(purl_string : String) : PackageURL
-      Parser.parse(purl_string)
+    # Set `normalize_qualifier_keys` to repair ASCII uppercase letters in
+    # qualifier keys. Keys that collide after normalization are rejected.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false) : PackageURL
+      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys)
     end
 
     # Normalize a namespace and collapse it to nil if stripping empty path
@@ -184,10 +186,8 @@ module Purl
 
       normalized = Hash(String, String).new
       qualifiers.each do |key, value|
-        # The build algorithm joins "the lowercased key" with its value, so a
-        # caller-supplied key is normalized here. A key parsed out of a purl
-        # string is *rejected* instead, because ECMA-427 requires the key to
-        # already be lowercase in a valid purl — see `Parser.parse_qualifiers`.
+        # The constructor lowercases decoded keys. The parser checks wire
+        # keys first, with case repair available only by explicit request.
         k = key.downcase(Unicode::CaseOptions::ASCII)
         next if value.empty?
         unless QUALIFIER_KEY_PATTERN.matches?(k)

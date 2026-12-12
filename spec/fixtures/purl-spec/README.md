@@ -11,8 +11,13 @@ Each case carries a `test_group`:
 - `recommended` — guidance on how to remediate or normalize common problems
   in purl data so it passes the `required` cases.
 
-`spec/conformance_spec.cr` runs every case in them, and lists the handful it
-deliberately does not pass along with the reason. To refresh the fixtures:
+The fixtures come from [da7852c](https://github.com/package-url/purl-spec/commit/da7852c1559ee21be28ca5786dc5c389c13fcbc6).
+The suite checks strict parsing and explicit repair for six mixed-case
+qualifier examples, including `maven-014`. One recommended output, `git-001`,
+conflicts with the case-sensitive git type definition. Its input still runs
+through the round-trip tests.
+
+To refresh the fixtures, run the following commands from the repository root.
 
 ```bash
 base=https://raw.githubusercontent.com/package-url/purl-spec/main/tests

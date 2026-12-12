@@ -6,7 +6,8 @@ module Purl
     QUALIFIER_KEY_PATTERN = PackageURL::QUALIFIER_KEY_PATTERN
 
     # Parses a Package URL string and returns a PackageURL instance.
-    def self.parse(purl_string : String) : PackageURL
+    # Optionally repair mixed-case ASCII qualifier keys before validation.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false) : PackageURL
       # The parser runs regexes over raw pieces before PackageURL validates
       # the decoded components, and those raise ArgumentError on invalid UTF-8.
       raise Purl::Error.new("Invalid Package URL: not valid UTF-8") unless purl_string.valid_encoding?
@@ -27,7 +28,7 @@ module Purl
         qualifiers_raw = remainder[(idx + 1)..]
         remainder = remainder[...idx]
         raise Purl::Error.new("Repeated unencoded '?' in Package URL before the subpath") if remainder.includes?('?')
-        qualifiers = parse_qualifiers(qualifiers_raw)
+        qualifiers = parse_qualifiers(qualifiers_raw, normalize_keys: normalize_qualifier_keys)
       end
 
       idx = remainder.index(':')
@@ -101,7 +102,8 @@ module Purl
     end
 
     # Parses qualifier query string into a hash of key-value pairs.
-    def self.parse_qualifiers(raw : String) : Hash(String, String)?
+    # With `normalize_keys`, fold ASCII case before checking uniqueness.
+    def self.parse_qualifiers(raw : String, *, normalize_keys : Bool = false) : Hash(String, String)?
       return if raw.empty?
       result = Hash(String, String).new
       raw.split("&").each do |pair|
@@ -111,13 +113,9 @@ module Purl
           raise Purl::Error.new("Invalid qualifier '#{pair}': expected a key=value pair")
         end
         next if value.empty?
-        # ECMA-427: "The key shall be composed only of lowercase ASCII letters
-        # and numbers, period '.', dash '-' and underscore '_'" and "shall not
-        # be percent-encoded". A key that is not already lowercase makes the
-        # purl invalid, so it is rejected rather than quietly downcased: the
-        # conformance suite requires `pkg:gem/jruby-launcher@1.1.2?Platform=java`
-        # to fail. Callers building a purl from components still get their keys
-        # normalized — see `PackageURL#normalize_qualifiers`.
+        # ECMA-427 §5.6.6 requires lowercase ASCII keys. Only the opt-in
+        # remediation path folds case, without decoding percent escapes.
+        key = key.downcase(Unicode::CaseOptions::ASCII) if normalize_keys
         unless QUALIFIER_KEY_PATTERN.matches?(key)
           raise Purl::Error.new("Invalid qualifier key '#{key}': must start with a lowercase letter and contain only lowercase ASCII letters, digits, '.', '_' or '-'")
         end
