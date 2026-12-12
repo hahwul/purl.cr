@@ -11,56 +11,15 @@ require "json"
 #
 # A case with `expected_failure` must raise `Purl::Error`.
 
-# Official cases this library deliberately does not pass. Each entry names
-# the exact case (description plus `test_type`) and says why, so the list
-# stays honest rather than turning into a dumping ground for anything
-# inconvenient.
-#
-# Most of them come down to two places where the suite contradicts a
-# normative rule this library follows instead:
-#
-#  1. ECMA-427 says a qualifier "key shall be composed only of lowercase
-#     ASCII letters and numbers, period '.', dash '-' and underscore '_'",
-#     so a purl carrying `Platform=java` is invalid. The suite agrees in
-#     gem-test and rpm-test (both `required`, both `expected_failure`) but
-#     the older maven cases still expect the key to be silently downcased.
-#     The `recommended` cases below are remediation guidance — the group is
-#     defined as showing "how to remediate or normalize [common problems] in
-#     order to pass 'required' tests" — not a parser requirement.
-#  2. git-definition.json declares the namespace and name `case_sensitive:
-#     true`, so their case is preserved. One `recommended` case expects them
-#     lowercased instead.
-#
-# Two more are plain data errors upstream: the new pypi normalization pair
-# put the `expected_message` text into the `subpath` field. The parse case
-# expects a subpath from an input that has no '#', and the build case
-# expects no subpath in the output although its input carries one. Both
-# cases still pin the name normalization, which the other cases with the
-# same description cover.
-#
-# An entry may name the exact `input` when one description is shared by
-# several cases of the same `test_type`.
-KNOWN_UNSUPPORTED = {
-  "gem-test.json" => [
-    {"Ruby gems can use qualifiers. Roundtrip an input purl to canonical.", "validate"},
-  ],
-  "maven-test.json" => [
-    {"maven often uses qualifiers. Roundtrip an input purl to canonical using mixedcase type", "validate"},
-    {"maven often uses qualifiers here mixedcase type", "parse"},
-    {"maven pom reference. Roundtrip an input purl to canonical.", "validate"},
-    {"maven pom reference", "parse"},
-  ],
-  "rpm-test.json" => [
-    {"rpm often use qualifiers. Roundtrip an input purl to canonical.", "validate"},
-  ],
-  "git-test.json" => [
-    {"git namespace and name should be lowercased. Validate an input purl.", "validate"},
-  ],
-  "pypi-test.json" => [
-    {"pypi names have normalization rules.", "parse", "pkg:pypi/My.PyPI_.--._Package@1.11.1.dev1"},
-    {"pypi names have normalization rules.", "build"},
-  ],
-}
+# These inputs require qualifier key repair. Five are remediation examples.
+# maven-014 is marked required but contains an uppercase Y, contradicting
+# ECMA-427 §5.6.6 and the required rejection cases gem-002 and rpm-002.
+# Keep strict rejection under test as well as checking the repaired output.
+REPAIR_KEYS = %w[gem-001 rpm-001 maven-009 maven-010 maven-013 maven-014]
+
+private def parse_fixture(test : JSON::Any) : Purl::PackageURL
+  Purl::PackageURL.parse(test["input"].as_s, normalize_qualifier_keys: REPAIR_KEYS.includes?(test["test_case_id"].as_s))
+end
 
 private def string_or_nil(value : JSON::Any?) : String?
   value.try(&.as_s?)
@@ -98,14 +57,6 @@ private def expected_components(object : JSON::Any)
   }
 end
 
-private def unsupported?(file : String, description : String, kind : String, input : JSON::Any) : Bool
-  # The suite reuses a base description and appends a ". Roundtrip ..."
-  # suffix for the derived cases, so both halves of the pair must match.
-  KNOWN_UNSUPPORTED.fetch(File.basename(file)) { return false }.any? do |entry|
-    entry[0] == description && entry[1] == kind && (entry.size < 3 || entry[2]? == input.as_s?)
-  end
-end
-
 describe "purl-spec conformance suite" do
   fixtures = Dir.glob(File.join(__DIR__, "fixtures", "purl-spec", "**", "*.json")).sort
   fixtures.should_not be_empty
@@ -115,7 +66,21 @@ describe "purl-spec conformance suite" do
       description = test["description"].as_s
       kind = test["test_type"].as_s
       group = test["test_group"].as_s
-      next if unsupported?(path, description, kind, test["input"])
+      id = test["test_case_id"].as_s
+      # The recommended git-001 lowercases a case-sensitive repository path.
+      # Check the git type definition explicitly and keep its round trip.
+      if id == "git-001" && group == "recommended"
+        it "#{id} preserves repository case per git-definition.json" do
+          parse_fixture(test).to_s.should eq(test["input"].as_s)
+        end
+        next
+      end
+
+      if REPAIR_KEYS.includes?(id)
+        it "#{id} rejects uppercase keys in strict mode" do
+          expect_raises(Purl::Error, /Invalid qualifier key/) { Purl::PackageURL.parse(test["input"].as_s) }
+        end
+      end
 
       it "#{File.basename(path)} ##{index} #{group} #{kind}: #{description}" do
         expect_failure = test["expected_failure"]?.try(&.as_bool?) || false
@@ -132,12 +97,12 @@ describe "purl-spec conformance suite" do
 
         case kind
         when "parse"
-          purl = Purl::PackageURL.parse(test["input"].as_s)
+          purl = parse_fixture(test)
           components_of(purl).should eq(expected_components(test["expected_output"]))
         when "build"
           build_from(test["input"]).to_s.should eq(test["expected_output"].as_s)
         when "validate"
-          purl = Purl::PackageURL.parse(test["input"].as_s)
+          purl = parse_fixture(test)
           purl.to_s.should eq(test["expected_output"].as_s)
         else
           fail "unknown test_type #{kind.inspect}"
@@ -154,10 +119,9 @@ describe "round-trips over the purl-spec corpus" do
     JSON.parse(File.read(path))["tests"].as_a.each_with_index do |test, index|
       next if test["expected_failure"]?.try(&.as_bool?)
       kind = test["test_type"].as_s
-      next if unsupported?(path, test["description"].as_s, kind, test["input"])
 
       it "#{File.basename(path)} ##{index} #{kind}" do
-        purl = kind == "build" ? build_from(test["input"]) : Purl::PackageURL.parse(test["input"].as_s)
+        purl = kind == "build" ? build_from(test["input"]) : parse_fixture(test)
         rebuilt = Purl::PackageURL.new(purl.type, purl.namespace, purl.name, purl.version, purl.qualifiers, purl.subpath)
         rebuilt.to_s.should eq(purl.to_s)
         rebuilt.should eq(purl)

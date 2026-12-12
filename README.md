@@ -44,6 +44,15 @@ decoded values. For example, `foo/bar` in a `generic` name serializes as
 A slash separates namespace and subpath segments. For `git` it also separates
 segments in the repository name.
 
+ECMA-427 requires lowercase qualifier keys. To import a URL with mixed-case
+keys, opt into ASCII case normalization. Values retain their original case.
+The parser still rejects encoded keys and keys that collide after folding.
+
+```crystal
+purl = Purl::PackageURL.parse("pkg:generic/lib?Arch=Arm64", normalize_qualifier_keys: true)
+puts purl.to_s # => "pkg:generic/lib?arch=Arm64"
+```
+
 ## Contributing
 
 1. Fork it (<https://github.com/hahwul/purl.cr/fork>)

@@ -497,6 +497,20 @@ describe Purl do
     describe "qualifiers" do
       # ECMA-427: "Each key shall be unique among all the keys of the
       # qualifiers component."
+      it "repairs only ASCII key case and preserves qualifier values" do
+        purl = Purl::PackageURL.parse("pkg:generic/lib?Arch=Arm64&note=A%26B", normalize_qualifier_keys: true)
+        purl.to_s.should eq("pkg:generic/lib?arch=Arm64&note=A%26B")
+        Purl::PackageURL.parse(purl.to_s).should eq(purl)
+      end
+
+      it "rejects collisions, encoded keys and non-ASCII keys during repair" do
+        {"Arch=a&arch=b", "arch=a&ARCH=b", "%41rch=x", "Key=v"}.each do |query|
+          expect_raises(Purl::Error) do
+            Purl::PackageURL.parse("pkg:generic/lib?#{query}", normalize_qualifier_keys: true)
+          end
+        end
+      end
+
       it "rejects a duplicate qualifier key when parsing" do
         expect_raises(Purl::Error, /Duplicate qualifier key 'arch'/) do
           Purl::PackageURL.parse("pkg:deb/debian/curl@1?arch=amd64&arch=i386")
