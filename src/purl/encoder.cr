@@ -17,7 +17,9 @@ module Purl
       unless valid_percent_encoding?(value)
         raise Purl::Error.new("Invalid percent-encoding in #{value.inspect}")
       end
-      URI.decode(value)
+      decoded = URI.decode(value)
+      raise Purl::Error.new("Decoded component must be valid UTF-8") unless decoded.valid_encoding?
+      decoded
     end
 
     # Decode a single segment of a slash-delimited path.
@@ -46,6 +48,7 @@ module Purl
 
     # Writes the encoded component directly to an IO.
     def self.encode_literal(value : String, io : IO) : Nil
+      raise Purl::Error.new("Component must be valid UTF-8") unless value.valid_encoding?
       value.each_char do |char|
         if safe_char?(char)
           io << char

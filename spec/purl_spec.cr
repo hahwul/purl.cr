@@ -1623,6 +1623,15 @@ describe Purl do
 end
 
 describe Purl::Encoder do
+  it "rejects invalid UTF-8 after decoding and before writing any bytes" do
+    expect_raises(Purl::Error, /UTF-8/) { Purl::Encoder.decode("%C3%28") }
+    io = IO::Memory.new
+    expect_raises(Purl::Error, /UTF-8/) { Purl::Encoder.encode_literal("ok\xff", io) }
+    io.empty?.should be_true
+    Purl::Encoder.decode("%25FF").should eq("%FF")
+    Purl::Encoder.encode_literal("한").should eq("%ED%95%9C")
+  end
+
   it "rejects invalid UTF-8 through the percent-encoding helpers" do
     invalid = String.new(Bytes[0xff])
     Purl::Encoder.valid_percent_encoding?(invalid).should be_false
