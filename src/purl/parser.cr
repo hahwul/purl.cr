@@ -98,7 +98,17 @@ module Purl
     end
 
     private def self.decode_path(raw : String, component : String) : String
-      raw.split('/').join('/') { |segment| Encoder.decode_segment(segment, component) }
+      # The whole input is already valid UTF-8. Without escapes there are
+      # no encoded separators to check and the path is already decoded.
+      return raw unless raw.includes?('%')
+
+      String.build do |io|
+        separator = ""
+        raw.split('/') do |segment|
+          io << separator << Encoder.decode_segment(segment, component)
+          separator = "/"
+        end
+      end
     end
 
     # Parses qualifier query string into a hash of key-value pairs.
@@ -106,7 +116,7 @@ module Purl
     def self.parse_qualifiers(raw : String, *, normalize_keys : Bool = false) : Hash(String, String)?
       return if raw.empty?
       result = Hash(String, String).new
-      raw.split("&").each do |pair|
+      raw.split('&') do |pair|
         next if pair.empty?
         key, separator, value = pair.partition('=')
         if separator.empty?
