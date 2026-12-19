@@ -6,6 +6,15 @@ describe Purl do
   end
 
   describe Purl::PackageURL do
+    it "normalizes long paths while preserving escaped characters and qualifier boundaries" do
+      url = "pkg:generic/" + ("a//" * 200) + "name?&&a=b%26c&&#//%2E/x//%2E%2E/%252F/"
+      parsed = Purl::PackageURL.parse(url)
+      parsed.namespace.should eq(Array.new(200, "a").join('/'))
+      parsed.subpath.should eq("x/%2F")
+      parsed.qualifiers.should eq({"a" => "b&c"})
+      expect_raises(Purl::Error) { Purl::PackageURL.parse(url + "%2f") }
+    end
+
     # Validation tests
     describe "validation" do
       it "raises on empty type" do

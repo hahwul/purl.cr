@@ -6,7 +6,7 @@ module Purl
   module Normalizer
     def self.normalize_name(type : String, name : String) : String
       if type.in?(TypeRules::SLASHED_NAME_TYPES)
-        return name.split('/', remove_empty: true).join('/')
+        return normalize_path(name) { |segment| segment }
       end
 
       name = name.strip('/')
@@ -25,7 +25,7 @@ module Purl
     end
 
     def self.normalize_namespace(type : String, namespace : String) : String
-      namespace.split('/', remove_empty: true).join('/') do |segment|
+      normalize_path(namespace) do |segment|
         case type
         when "luarocks"
           segment.downcase(Unicode::CaseOptions::ASCII)
@@ -120,13 +120,23 @@ module Purl
 
     # The caller supplies decoded text. Empty and dot segments are omitted.
     def self.normalize_subpath(type : String, subpath : String) : String?
-      segments = subpath.split('/', remove_empty: true).reject { |s| s == "." || s == ".." }
-      return if segments.empty?
+      downcase = type.in?(LOWERCASE_SUBPATH_TYPES)
+      normalized = normalize_path(subpath) do |segment|
+        next if segment == "." || segment == ".."
+        downcase ? lowercase(segment) : segment
+      end
+      normalized unless normalized.empty?
+    end
 
-      if type.in?(LOWERCASE_SUBPATH_TYPES)
-        segments.join('/') { |segment| lowercase(segment) }
-      else
-        segments.join('/')
+    # Normalize one segment at a time without retaining a split array.
+    private def self.normalize_path(path : String, &) : String
+      String.build do |io|
+        path.split('/', remove_empty: true) do |segment|
+          if value = yield segment
+            io << '/' if io.bytesize > 0
+            io << value
+          end
+        end
       end
     end
 
