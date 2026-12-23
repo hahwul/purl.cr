@@ -8,7 +8,7 @@ module Purl
 
     # Checks the syntax of percent escapes without decoding the string.
     def self.valid_percent_encoding?(value : String) : Bool
-      value.valid_encoding? && !MALFORMED_ESCAPE.matches?(value)
+      value.valid_encoding? && (!value.includes?('%') || !MALFORMED_ESCAPE.matches?(value))
     end
 
     # Decode a component exactly once. URI.decode leaves malformed escapes
@@ -17,6 +17,7 @@ module Purl
       unless valid_percent_encoding?(value)
         raise Purl::Error.new("Invalid percent-encoding in #{value.inspect}")
       end
+      return value unless value.includes?('%')
       decoded = URI.decode(value)
       raise Purl::Error.new("Decoded component must be valid UTF-8") unless decoded.valid_encoding?
       decoded
@@ -49,15 +50,17 @@ module Purl
     # Writes the encoded component directly to an IO.
     def self.encode_literal(value : String, io : IO) : Nil
       raise Purl::Error.new("Component must be valid UTF-8") unless value.valid_encoding?
-      value.each_char do |char|
-        if safe_char?(char)
-          io << char
-        else
-          char.each_byte do |byte|
-            io << '%' << HEX_DIGITS[(byte >> 4)] << HEX_DIGITS[(byte & 0x0f)]
-          end
-        end
+      # Safe characters are all ASCII. Copy each uninterrupted run in
+      # one write and escape other bytes directly from the UTF-8 input.
+      bytes = value.to_slice
+      start = 0
+      bytes.each_with_index do |byte, i|
+        next if safe_char?(byte.chr)
+        io.write_string(bytes[start, i - start]) if i > start
+        io << '%' << HEX_DIGITS[byte >> 4] << HEX_DIGITS[byte & 0x0f]
+        start = i + 1
       end
+      io.write_string(bytes[start..]) if start < bytes.size
     end
   end
 end

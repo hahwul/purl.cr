@@ -1646,6 +1646,13 @@ describe Purl do
 end
 
 describe Purl::Encoder do
+  it "writes safe runs around adjacent escaped bytes and UTF-8" do
+    io = IO::Memory.new
+    Purl::Encoder.encode_literal("/a:b-._~+ 한/end", io)
+    io.to_s.should eq("%2Fa:b-._~%2B%20%ED%95%9C%2Fend")
+    Purl::Encoder.decode(io.to_s).should eq("/a:b-._~+ 한/end")
+  end
+
   it "rejects invalid UTF-8 after decoding and before writing any bytes" do
     expect_raises(Purl::Error, /UTF-8/) { Purl::Encoder.decode("%C3%28") }
     io = IO::Memory.new
