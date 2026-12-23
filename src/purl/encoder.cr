@@ -49,13 +49,22 @@ module Purl
 
     # Writes the encoded component directly to an IO.
     def self.encode_literal(value : String, io : IO) : Nil
+      write_encoded(value, io, preserve_slashes: false)
+    end
+
+    # Writes a normalized path, preserving slash separators between segments.
+    def self.encode_path(value : String, io : IO) : Nil
+      write_encoded(value, io, preserve_slashes: true)
+    end
+
+    private def self.write_encoded(value : String, io : IO, *, preserve_slashes : Bool) : Nil
       raise Purl::Error.new("Component must be valid UTF-8") unless value.valid_encoding?
       # Safe characters are all ASCII. Copy each uninterrupted run in
       # one write and escape other bytes directly from the UTF-8 input.
       bytes = value.to_slice
       start = 0
       bytes.each_with_index do |byte, i|
-        next if safe_char?(byte.chr)
+        next if safe_char?(byte.chr) || (preserve_slashes && byte == '/'.ord)
         io.write_string(bytes[start, i - start]) if i > start
         io << '%' << HEX_DIGITS[byte >> 4] << HEX_DIGITS[byte & 0x0f]
         start = i + 1
