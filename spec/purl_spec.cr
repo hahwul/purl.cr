@@ -1646,6 +1646,15 @@ describe Purl do
 end
 
 describe Purl::Encoder do
+  it "preserves path separators but still escapes slashes in literal components" do
+    io = IO::Memory.new
+    Purl::Encoder.encode_path("a/b c/한/%2F", io)
+    io.to_s.should eq("a/b%20c/%ED%95%9C/%252F")
+    Purl::Encoder.encode_literal("a/b").should eq("a%2Fb")
+    expect_raises(Purl::Error) { Purl::Encoder.encode_path("a/\xff", io) }
+    io.to_s.should eq("a/b%20c/%ED%95%9C/%252F")
+  end
+
   it "writes safe runs around adjacent escaped bytes and UTF-8" do
     io = IO::Memory.new
     Purl::Encoder.encode_literal("/a:b-._~+ 한/end", io)

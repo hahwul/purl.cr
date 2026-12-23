@@ -130,12 +130,7 @@ module Purl
 
     private def write_path(io : IO, prefix : String, path : String) : Nil
       io << prefix
-      separator = ""
-      path.split('/') do |segment|
-        io << separator
-        Encoder.encode_literal(segment, io)
-        separator = "/"
-      end
+      Encoder.encode_path(path, io)
     end
 
     # Compares the normalized components. SWID tag IDs compare without regard
