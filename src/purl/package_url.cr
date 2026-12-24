@@ -87,6 +87,12 @@ module Purl
       TypeRules.validate(@type, @namespace, @name, @version, @qualifiers, @subpath)
     end
 
+    # Omits qualifier values and private coordinates from debug output.
+    # Use to_s for the complete normalized package URL.
+    def inspect(io : IO) : Nil
+      io << "Purl::PackageURL(type: " << @type << ", qualifiers: " << (@qualifiers.try(&.size) || 0) << ')'
+    end
+
     # Returns the Package URL as a string in the purl format.
     def to_s : String
       String.build do |io|

@@ -1685,3 +1685,13 @@ describe Purl::Normalizer do
     {"", ".", ".."}.each { |path| Purl::Normalizer.normalize_subpath("generic", path).should be_nil }
   end
 end
+
+describe "PackageURL diagnostics" do
+  it "does not include private coordinates or qualifier values in inspection" do
+    url = "pkg:generic/private-name?source=private-value"
+    package = Purl::PackageURL.parse(url)
+    [package].inspect.should_not contain("private-")
+    package.inspect.should contain("generic")
+    package.to_s.should eq(url)
+  end
+end
