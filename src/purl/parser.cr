@@ -8,7 +8,9 @@ module Purl
     # Parses a Package URL string and returns a PackageURL instance.
     # Optionally repair mixed-case ASCII qualifier keys before validation.
     # Set max_bytes to reject oversized raw input before trimming or decoding.
-    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil) : PackageURL
+    # Set max_qualifiers to limit the number of nonempty qualifier values.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil, max_qualifiers : Int32? = nil) : PackageURL
+      check_qualifier_limit(max_qualifiers)
       if max_bytes
         raise ArgumentError.new("max_bytes must be non-negative") if max_bytes < 0
         raise Purl::Error.new("Package URL exceeds #{max_bytes} bytes") if purl_string.bytesize > max_bytes
@@ -33,7 +35,7 @@ module Purl
         qualifiers_raw = remainder[(idx + 1)..]
         remainder = remainder[...idx]
         raise Purl::Error.new("Repeated unencoded '?' in Package URL before the subpath") if remainder.includes?('?')
-        qualifiers = parse_qualifiers(qualifiers_raw, normalize_keys: normalize_qualifier_keys)
+        qualifiers = parse_qualifiers(qualifiers_raw, normalize_keys: normalize_qualifier_keys, max_qualifiers: max_qualifiers)
       end
 
       idx = remainder.index(':')
@@ -116,9 +118,15 @@ module Purl
       end
     end
 
+    private def self.check_qualifier_limit(limit : Int32?) : Nil
+      raise ArgumentError.new("max_qualifiers must be non-negative") if limit && limit < 0
+    end
+
     # Parses qualifier query string into a hash of key-value pairs.
     # With `normalize_keys`, fold ASCII case before checking uniqueness.
-    def self.parse_qualifiers(raw : String, *, normalize_keys : Bool = false) : Hash(String, String)?
+    # The optional max_qualifiers limit excludes values dropped as empty.
+    def self.parse_qualifiers(raw : String, *, normalize_keys : Bool = false, max_qualifiers : Int32? = nil) : Hash(String, String)?
+      check_qualifier_limit(max_qualifiers)
       return if raw.empty?
       result = Hash(String, String).new
       raw.split('&') do |pair|
@@ -140,6 +148,9 @@ module Purl
         # `?arch=amd64&arch=i386` would resolve to a single arch.
         if result.has_key?(key)
           raise Purl::Error.new("Duplicate qualifier key '#{key}': each key must appear at most once")
+        end
+        if max_qualifiers && result.size >= max_qualifiers
+          raise Purl::Error.new("Package URL exceeds max_qualifiers")
         end
         result[key] = Encoder.decode(value)
       end

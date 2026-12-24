@@ -172,8 +172,9 @@ module Purl
     # Set `normalize_qualifier_keys` to repair ASCII uppercase letters in
     # qualifier keys. Keys that collide after normalization are rejected.
     # Set max_bytes to reject oversized raw input before trimming or decoding.
-    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil) : PackageURL
-      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes)
+    # Set max_qualifiers to limit the number of nonempty qualifier values.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil, max_qualifiers : Int32? = nil) : PackageURL
+      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes, max_qualifiers: max_qualifiers)
     end
 
     # Normalize a namespace and collapse it to nil if stripping empty path

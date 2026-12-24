@@ -1705,3 +1705,15 @@ describe "PackageURL byte limit" do
     expect_raises(ArgumentError) { Purl::Parser.parse(url, max_bytes: -1) }
   end
 end
+
+describe "Qualifier count limits" do
+  it "counts retained qualifiers and honors normalization" do
+    raw = "pkg:generic/example?A=1&empty=&b=2"
+    Purl::PackageURL.parse(raw, normalize_qualifier_keys: true, max_qualifiers: 2).to_s.should eq("pkg:generic/example?a=1&b=2")
+    expect_raises(Purl::Error, "max_qualifiers") do
+      Purl::PackageURL.parse(raw, normalize_qualifier_keys: true, max_qualifiers: 1)
+    end
+    Purl::Parser.parse_qualifiers("a=", max_qualifiers: 0).should be_nil
+    expect_raises(ArgumentError) { Purl::PackageURL.parse("pkg:generic/x", max_qualifiers: -1) }
+  end
+end
