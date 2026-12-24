@@ -127,6 +127,7 @@ module Purl
     # The optional max_qualifiers limit excludes values dropped as empty.
     def self.parse_qualifiers(raw : String, *, normalize_keys : Bool = false, max_qualifiers : Int32? = nil) : Hash(String, String)?
       check_qualifier_limit(max_qualifiers)
+      raise Purl::Error.new("Invalid qualifier string: not valid UTF-8") unless raw.valid_encoding?
       return if raw.empty?
       result = Hash(String, String).new
       raw.split('&') do |pair|
