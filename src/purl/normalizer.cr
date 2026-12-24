@@ -130,6 +130,9 @@ module Purl
 
     # Normalize one segment at a time without retaining a split array.
     private def self.normalize_path(path : String, &) : String
+      return "" if path.empty?
+      return (yield path) || "" unless path.includes?('/')
+
       String.build do |io|
         path.split('/', remove_empty: true) do |segment|
           if value = yield segment

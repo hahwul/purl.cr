@@ -1677,3 +1677,11 @@ describe Purl::Encoder do
     expect_raises(Purl::Error, /Invalid percent-encoding/) { Purl::Encoder.decode(invalid) }
   end
 end
+
+describe Purl::Normalizer do
+  it "applies segment rules to standalone namespaces and subpaths" do
+    Purl::Normalizer.normalize_namespace("cpan", "user").should eq("USER")
+    Purl::Normalizer.normalize_subpath("otp", "SRC").should eq("src")
+    {"", ".", ".."}.each { |path| Purl::Normalizer.normalize_subpath("generic", path).should be_nil }
+  end
+end
