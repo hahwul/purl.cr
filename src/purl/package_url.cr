@@ -116,16 +116,24 @@ module Purl
 
       if quals = @qualifiers
         io << "?"
-        quals.keys.sort!.each_with_index do |key, i|
-          io << "&" if i > 0
-          io << key << "="
-          Encoder.encode_literal(quals[key], io)
+        if quals.size == 1
+          quals.each { |key, value| write_qualifier(io, key, value) }
+        else
+          quals.keys.sort!.each_with_index do |key, i|
+            io << "&" if i > 0
+            write_qualifier(io, key, quals[key])
+          end
         end
       end
 
       if sub = @subpath
         write_path(io, "#", sub)
       end
+    end
+
+    private def write_qualifier(io : IO, key : String, value : String) : Nil
+      io << key << "="
+      Encoder.encode_literal(value, io)
     end
 
     private def write_path(io : IO, prefix : String, path : String) : Nil
