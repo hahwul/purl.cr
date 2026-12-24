@@ -87,6 +87,12 @@ module Purl
       TypeRules.validate(@type, @namespace, @name, @version, @qualifiers, @subpath)
     end
 
+    # Omits qualifier values and private coordinates from debug output.
+    # Use to_s for the complete normalized package URL.
+    def inspect(io : IO) : Nil
+      io << "Purl::PackageURL(type: " << @type << ", qualifiers: " << (@qualifiers.try(&.size) || 0) << ')'
+    end
+
     # Returns the Package URL as a string in the purl format.
     def to_s : String
       String.build do |io|
@@ -165,8 +171,9 @@ module Purl
     # Parses a Package URL string and returns a PackageURL instance.
     # Set `normalize_qualifier_keys` to repair ASCII uppercase letters in
     # qualifier keys. Keys that collide after normalization are rejected.
-    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false) : PackageURL
-      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys)
+    # Set max_bytes to reject oversized raw input before trimming or decoding.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil) : PackageURL
+      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes)
     end
 
     # Normalize a namespace and collapse it to nil if stripping empty path

@@ -1685,3 +1685,23 @@ describe Purl::Normalizer do
     {"", ".", ".."}.each { |path| Purl::Normalizer.normalize_subpath("generic", path).should be_nil }
   end
 end
+
+describe "PackageURL diagnostics" do
+  it "does not include private coordinates or qualifier values in inspection" do
+    url = "pkg:generic/private-name?source=private-value"
+    package = Purl::PackageURL.parse(url)
+    [package].inspect.should_not contain("private-")
+    package.inspect.should contain("generic")
+    package.to_s.should eq(url)
+  end
+end
+
+describe "PackageURL byte limit" do
+  it "counts original bytes including whitespace before normalization" do
+    url = " pkg:generic/한?Arch=test "
+    parsed = Purl::PackageURL.parse(url, normalize_qualifier_keys: true, max_bytes: url.bytesize)
+    parsed.qualifiers.should eq({"arch" => "test"})
+    expect_raises(Purl::Error, /exceeds/) { Purl::PackageURL.parse(url, max_bytes: url.size) }
+    expect_raises(ArgumentError) { Purl::Parser.parse(url, max_bytes: -1) }
+  end
+end
