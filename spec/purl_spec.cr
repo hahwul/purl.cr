@@ -1717,3 +1717,10 @@ describe "Qualifier count limits" do
     expect_raises(ArgumentError) { Purl::PackageURL.parse("pkg:generic/x", max_qualifiers: -1) }
   end
 end
+
+describe "Direct qualifier parsing" do
+  it "reports malformed keys through the library error type" do
+    expect_raises(Purl::Error, /UTF-8/) { Purl::Parser.parse_qualifiers("a\xff=value") }
+    expect_raises(Purl::Error, /UTF-8/) { Purl::Parser.parse_qualifiers("b=\xff", normalize_keys: true) }
+  end
+end
