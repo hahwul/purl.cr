@@ -1724,3 +1724,14 @@ describe "Direct qualifier parsing" do
     expect_raises(Purl::Error, /UTF-8/) { Purl::Parser.parse_qualifiers("b=\xff", normalize_keys: true) }
   end
 end
+
+describe "Optional Package URL parsing" do
+  it "keeps normalization and limits and only catches input errors" do
+    raw = "pkg:generic/name?A=one"
+    Purl::PackageURL.parse?(raw).should be_nil
+    Purl::PackageURL.parse?(raw, normalize_qualifier_keys: true).to_s.should eq("pkg:generic/name?a=one")
+    Purl::PackageURL.parse?(raw, normalize_qualifier_keys: true, max_qualifiers: 0).should be_nil
+    Purl::PackageURL.parse?("pkg:generic/name", max_bytes: 1).should be_nil
+    expect_raises(ArgumentError) { Purl::PackageURL.parse?(raw, max_bytes: -1) }
+  end
+end

@@ -177,6 +177,14 @@ module Purl
       Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes, max_qualifiers: max_qualifiers)
     end
 
+    # Parse a package URL or return nil for invalid input. Supports the same
+    # normalization and limits as parse. Invalid configuration still raises.
+    def self.parse?(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil, max_qualifiers : Int32? = nil) : PackageURL?
+      parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes, max_qualifiers: max_qualifiers)
+    rescue Purl::Error
+      nil
+    end
+
     # Normalize a namespace and collapse it to nil if stripping empty path
     # segments (e.g. "//") leaves nothing meaningful behind.
     private def normalize_optional_namespace(type : String, namespace : String) : String?
