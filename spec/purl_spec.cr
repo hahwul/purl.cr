@@ -1695,3 +1695,13 @@ describe "PackageURL diagnostics" do
     package.to_s.should eq(url)
   end
 end
+
+describe "PackageURL byte limit" do
+  it "counts original bytes including whitespace before normalization" do
+    url = " pkg:generic/한?Arch=test "
+    parsed = Purl::PackageURL.parse(url, normalize_qualifier_keys: true, max_bytes: url.bytesize)
+    parsed.qualifiers.should eq({"arch" => "test"})
+    expect_raises(Purl::Error, /exceeds/) { Purl::PackageURL.parse(url, max_bytes: url.size) }
+    expect_raises(ArgumentError) { Purl::Parser.parse(url, max_bytes: -1) }
+  end
+end

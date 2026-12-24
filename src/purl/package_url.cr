@@ -171,8 +171,9 @@ module Purl
     # Parses a Package URL string and returns a PackageURL instance.
     # Set `normalize_qualifier_keys` to repair ASCII uppercase letters in
     # qualifier keys. Keys that collide after normalization are rejected.
-    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false) : PackageURL
-      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys)
+    # Set max_bytes to reject oversized raw input before trimming or decoding.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil) : PackageURL
+      Parser.parse(purl_string, normalize_qualifier_keys: normalize_qualifier_keys, max_bytes: max_bytes)
     end
 
     # Normalize a namespace and collapse it to nil if stripping empty path

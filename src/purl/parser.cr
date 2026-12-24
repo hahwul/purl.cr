@@ -7,7 +7,12 @@ module Purl
 
     # Parses a Package URL string and returns a PackageURL instance.
     # Optionally repair mixed-case ASCII qualifier keys before validation.
-    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false) : PackageURL
+    # Set max_bytes to reject oversized raw input before trimming or decoding.
+    def self.parse(purl_string : String, *, normalize_qualifier_keys : Bool = false, max_bytes : Int32? = nil) : PackageURL
+      if max_bytes
+        raise ArgumentError.new("max_bytes must be non-negative") if max_bytes < 0
+        raise Purl::Error.new("Package URL exceeds #{max_bytes} bytes") if purl_string.bytesize > max_bytes
+      end
       # The parser runs regexes over raw pieces before PackageURL validates
       # the decoded components, and those raise ArgumentError on invalid UTF-8.
       raise Purl::Error.new("Invalid Package URL: not valid UTF-8") unless purl_string.valid_encoding?
