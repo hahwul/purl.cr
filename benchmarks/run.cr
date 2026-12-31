@@ -36,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"qualifier-map", "qualifier-limit", "repair-case", "parse-map", "render-map"})
+    return run_batch_case(op, fixture, size)
+  end
+
   if op.in?({"parse-ns", "parse-sub", "try-path", "versioned", "canonical"})
     return run_extended_case(op, fixture, size)
   end
@@ -85,6 +89,31 @@ private def run_extended_case(op, fixture, size)
   when "versioned" then measure { Purl::PackageURL.parse(versioned).namespace }
   when "canonical" then measure { Purl::PackageURL.parse(full).to_s }
   else                  raise "Unknown task"
+  end
+end
+
+private def run_batch_case(op, fixture, size)
+  pairs = Array.new(size) do |i|
+    value = case fixture
+            when "simple-values"  then "abc#{i}"
+            when "escaped-values" then "a%20b%23c"
+            when "extra-equals"   then "one=two=#{i}"
+            when "multibyte"      then "한글#{i}"
+            when "empty-slots"    then i.odd? ? "" : "abc#{i}"
+            else                       raise "Unknown qualifier"
+            end
+    "key#{i}=#{value}"
+  end
+  raw = pairs.join('&')
+  mixed = raw.gsub("key", "Key")
+  url = "pkg:generic/project@1?#{raw}"
+  case op
+  when "qualifier-map"   then measure { Purl::Parser.parse_qualifiers(raw) }
+  when "qualifier-limit" then measure { Purl::Parser.parse_qualifiers(raw, max_qualifiers: size) }
+  when "repair-case"     then measure { Purl::Parser.parse_qualifiers(mixed, normalize_keys: true) }
+  when "parse-map"       then measure { Purl::PackageURL.parse(url).qualifiers }
+  when "render-map"      then measure { Purl::PackageURL.parse(url).to_s }
+  else                        raise "Unknown operation"
   end
 end
 
