@@ -240,3 +240,4 @@ qualifier-limit	empty-slots	8	3051000685
 qualifier-limit	empty-slots	32	2311283597
 qualifier-limit	empty-slots	96	1343770219
 repair-case	simple-values	2	2751280999
+repair-case	simple-values	8	3003474728
