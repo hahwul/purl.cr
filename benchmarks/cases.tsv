@@ -280,3 +280,4 @@ parse-map	empty-slots	8	3051000685
 parse-map	empty-slots	32	2311283597
 parse-map	empty-slots	96	1343770219
 render-map	simple-values	2	1144514600
+render-map	simple-values	8	288999489
