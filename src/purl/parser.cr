@@ -99,15 +99,25 @@ module Purl
     private def self.version_separator_index(remainder : String) : Int32?
       # Trailing slashes do not open a new segment: in `foo@1.0/` the `@`
       # still sits in the last one, as the right-to-left split finds it.
-      segment_start = (slash = remainder.rstrip('/').rindex('/')) ? slash + 1 : 0
-      idx = remainder.rindex('@')
-      idx && idx >= segment_start ? idx : nil
+      idx = remainder.rindex('@') || return
+      slash = remainder.rstrip('/').rindex('/')
+      idx unless slash && slash > idx
     end
 
     private def self.decode_path(raw : String, component : String) : String
       # The whole input is already valid UTF-8. Without escapes there are
       # no encoded separators to check and the path is already decoded.
       return raw unless raw.includes?('%')
+
+      # Literal slashes pass through URI decoding unchanged. Decode the
+      # path once unless an encoded separator needs a segment-specific error.
+      unless /%2[fF]/.matches?(raw)
+        begin
+          return Encoder.decode(raw)
+        rescue Purl::Error
+          # Re-run invalid paths segment by segment for the original error.
+        end
+      end
 
       String.build do |io|
         separator = ""
