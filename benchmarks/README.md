@@ -19,3 +19,9 @@ and dependencies, run on an idle machine and repeat noisy cases. Checksums flag
 changes in the measured result and supplement the full spec suite.
 
 Scale counts repeated name atoms and path segments. Parsing returns the decoded name.
+
+Path parsing cases count encoded segments. Sparse inputs append a single escaped segment. Checksums cover decoded namespaces, subpaths and the full canonical URL.
+
+Use `--fixed` to run exactly 100 operations per case in a single batch.
+This mode reports the mean per operation and is intended for whole-process measurements.
+Without that flag the runner uses warmed batches as described above.

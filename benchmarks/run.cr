@@ -3,6 +3,17 @@ require "digest/crc32"
 
 # Measure the operation only. Keep the result live and verify it outside the loop.
 private def measure(&)
+  # A fixed amount of work lets external tools compare CPU time and peak RSS.
+  if ARGV.includes?("--fixed")
+    before = GC.stats.total_bytes
+    start = Time.instant
+    value = yield
+    99.times { value = yield }
+    elapsed = (Time.instant - start).total_nanoseconds
+    allocated = GC.stats.total_bytes - before
+    return {Digest::CRC32.checksum(value.to_s), elapsed / 100, allocated / 100}
+  end
+
   value = yield
   count = 1
   loop do
@@ -25,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"parse-ns", "parse-sub", "try-path", "versioned", "canonical"})
+    return run_extended_case(op, fixture, size)
+  end
+
   atom = case fixture
          when "plain"    then "lib"
          when "mixed"    then "Lib_Core"
@@ -44,6 +59,32 @@ private def run_case(op, fixture, size)
   when "serialize" then measure { package.to_s }
   when "parse"     then measure { Purl::PackageURL.parse(url).name }
   else                  raise "Unknown operation"
+  end
+end
+
+private def run_extended_case(op, fixture, size)
+  part = case fixture
+         when "space"       then "some%20file"
+         when "utf8"        then "%EB%AA%A8%EB%93%88"
+         when "punctuation" then "a%3Fb%23c"
+         when "percent"     then "file%252F"
+         when "sparse"      then "simple"
+         else                    raise "Unknown segment"
+         end
+  path = Array.new(size, part).join('/')
+  path += "/last%20part" if fixture == "sparse"
+  prefix = "pkg:generic/"
+  ns = "#{prefix}#{path}/lib"
+  sub = "#{prefix}lib##{path}"
+  versioned = "#{ns}@1.2"
+  full = "#{ns}@2.0?target=all##{path}"
+  case op
+  when "parse-ns"  then measure { Purl::PackageURL.parse(ns).namespace }
+  when "parse-sub" then measure { Purl::PackageURL.parse(sub).subpath }
+  when "try-path"  then measure { Purl::PackageURL.parse?(full).try(&.namespace) }
+  when "versioned" then measure { Purl::PackageURL.parse(versioned).namespace }
+  when "canonical" then measure { Purl::PackageURL.parse(full).to_s }
+  else                  raise "Unknown task"
   end
 end
 
