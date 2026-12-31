@@ -277,3 +277,4 @@ parse-map	multibyte	32	1446908572
 parse-map	multibyte	96	293473463
 parse-map	empty-slots	2	4106283707
 parse-map	empty-slots	8	3051000685
+parse-map	empty-slots	32	2311283597
