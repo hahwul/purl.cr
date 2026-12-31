@@ -25,20 +25,16 @@ module Purl
     end
 
     def self.normalize_namespace(type : String, namespace : String) : String
-      unless type == "luarocks" || type.in?(LOWERCASE_NAMESPACE_TYPES) || type.in?(UPCASE_NAMESPACE_TYPES)
+      case type
+      when "luarocks"
+        normalize_path(namespace) { |segment| segment.downcase(Unicode::CaseOptions::ASCII) }
+      when .in?(LOWERCASE_NAMESPACE_TYPES)
+        normalize_path(namespace) { |segment| lowercase(segment) }
+      when .in?(UPCASE_NAMESPACE_TYPES)
+        normalize_path(namespace, &.upcase)
+      else
         return namespace if canonical_separators?(namespace)
-      end
-      normalize_path(namespace) do |segment|
-        case type
-        when "luarocks"
-          segment.downcase(Unicode::CaseOptions::ASCII)
-        when .in?(LOWERCASE_NAMESPACE_TYPES)
-          lowercase(segment)
-        when .in?(UPCASE_NAMESPACE_TYPES)
-          segment.upcase
-        else
-          segment
-        end
+        normalize_path(namespace) { |segment| segment }
       end
     end
 
@@ -124,10 +120,11 @@ module Purl
     # The caller supplies decoded text. Empty and dot segments are omitted.
     def self.normalize_subpath(type : String, subpath : String) : String?
       downcase = type.in?(LOWERCASE_SUBPATH_TYPES)
-      if !downcase && !subpath.includes?('.') && canonical_separators?(subpath)
-        return subpath unless subpath.empty?
-        return nil
+      unless subpath.includes?('/')
+        return if subpath.empty? || subpath == "." || subpath == ".."
+        return downcase ? lowercase(subpath) : subpath
       end
+      return subpath if !downcase && !subpath.includes?('.') && canonical_separators?(subpath)
       normalized = normalize_path(subpath) do |segment|
         next if segment == "." || segment == ".."
         downcase ? lowercase(segment) : segment
@@ -135,11 +132,12 @@ module Purl
       normalized unless normalized.empty?
     end
 
-    # Normalize one segment at a time without retaining a split array.
     private def self.canonical_separators?(path : String) : Bool
+      return true unless path.includes?('/')
       !path.starts_with?('/') && !path.ends_with?('/') && !path.includes?("//")
     end
 
+    # Normalize one segment at a time without retaining a split array.
     private def self.normalize_path(path : String, &) : String
       return "" if path.empty?
       return (yield path) || "" unless path.includes?('/')
