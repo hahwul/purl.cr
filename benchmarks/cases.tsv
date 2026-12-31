@@ -229,3 +229,4 @@ qualifier-limit	escaped-values	32	1993002564
 qualifier-limit	escaped-values	96	1941269503
 qualifier-limit	extra-equals	2	3136275606
 qualifier-limit	extra-equals	8	2450857678
+qualifier-limit	extra-equals	32	1846041535
