@@ -5,6 +5,15 @@ describe Purl do
     Purl::VERSION.should_not be_nil
   end
 
+  it "keeps path casing and dot rules independent of separator cleanup" do
+    Purl::Normalizer.normalize_namespace("generic", "Café//Org/").should eq("Café/Org")
+    Purl::Normalizer.normalize_namespace("github", "Owner/Repo").should eq("owner/repo")
+    Purl::Normalizer.normalize_subpath("generic", "/./a/../.hidden//").should eq("a/.hidden")
+    Purl::Normalizer.normalize_subpath("otp", "SRC/Lib").should eq("src/lib")
+    Purl::Normalizer.normalize_subpath("generic", "").should be_nil
+    Purl::Encoder.encode_literal("a/b+á").should eq("a%2Fb%2B%C3%A1")
+  end
+
   describe Purl::PackageURL do
     it "normalizes long paths while preserving escaped characters and qualifier boundaries" do
       url = "pkg:generic/" + ("a//" * 200) + "name?&&a=b%26c&&#//%2E/x//%2E%2E/%252F/"

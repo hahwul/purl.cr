@@ -34,6 +34,7 @@ module Purl
 
     # Percent-encode a decoded component or a single segment of a path.
     def self.encode_literal(value : String) : String
+      return value if value.to_slice.all? { |byte| safe_char?(byte.chr) }
       String.build { |io| encode_literal(value, io) }
     end
 
@@ -61,12 +62,15 @@ module Purl
       raise Purl::Error.new("Component must be valid UTF-8") unless value.valid_encoding?
       # Safe characters are all ASCII. Copy each uninterrupted run in
       # one write and escape other bytes directly from the UTF-8 input.
+      escape = StaticArray[37_u8, 0_u8, 0_u8] # %HH
       bytes = value.to_slice
       start = 0
       bytes.each_with_index do |byte, i|
         next if safe_char?(byte.chr) || (preserve_slashes && byte == '/'.ord)
         io.write_string(bytes[start, i - start]) if i > start
-        io << '%' << HEX_DIGITS[byte >> 4] << HEX_DIGITS[byte & 0x0f]
+        escape[1] = HEX_DIGITS.byte_at(byte >> 4)
+        escape[2] = HEX_DIGITS.byte_at(byte & 0x0f)
+        io.write_string(escape.to_slice)
         start = i + 1
       end
       io.write_string(bytes[start..]) if start < bytes.size

@@ -25,6 +25,9 @@ module Purl
     end
 
     def self.normalize_namespace(type : String, namespace : String) : String
+      unless type == "luarocks" || type.in?(LOWERCASE_NAMESPACE_TYPES) || type.in?(UPCASE_NAMESPACE_TYPES)
+        return namespace if canonical_separators?(namespace)
+      end
       normalize_path(namespace) do |segment|
         case type
         when "luarocks"
@@ -121,6 +124,10 @@ module Purl
     # The caller supplies decoded text. Empty and dot segments are omitted.
     def self.normalize_subpath(type : String, subpath : String) : String?
       downcase = type.in?(LOWERCASE_SUBPATH_TYPES)
+      if !downcase && !subpath.includes?('.') && canonical_separators?(subpath)
+        return subpath unless subpath.empty?
+        return nil
+      end
       normalized = normalize_path(subpath) do |segment|
         next if segment == "." || segment == ".."
         downcase ? lowercase(segment) : segment
@@ -129,6 +136,10 @@ module Purl
     end
 
     # Normalize one segment at a time without retaining a split array.
+    private def self.canonical_separators?(path : String) : Bool
+      !path.starts_with?('/') && !path.ends_with?('/') && !path.includes?("//")
+    end
+
     private def self.normalize_path(path : String, &) : String
       return "" if path.empty?
       return (yield path) || "" unless path.includes?('/')
