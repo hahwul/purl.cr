@@ -243,3 +243,4 @@ repair-case	simple-values	2	2751280999
 repair-case	simple-values	8	3003474728
 repair-case	simple-values	32	3640497761
 repair-case	simple-values	96	1949302490
+repair-case	escaped-values	2	3239787331
