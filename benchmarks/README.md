@@ -25,3 +25,5 @@ Path parsing cases count encoded segments. Sparse inputs append a single escaped
 Use `--fixed` to run exactly 100 operations per case in a single batch.
 This mode reports the mean per operation and is intended for whole-process measurements.
 Without that flag the runner uses warmed batches as described above.
+
+Qualifier cases vary pair count, value encoding, embedded equals signs and ignored entries. Checksums cover the complete map in insertion order or the canonical URL.

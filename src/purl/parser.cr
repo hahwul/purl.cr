@@ -139,18 +139,30 @@ module Purl
       check_qualifier_limit(max_qualifiers)
       raise Purl::Error.new("Invalid qualifier string: not valid UTF-8") unless raw.valid_encoding?
       return if raw.empty?
-      result = Hash(String, String).new
-      raw.split('&') do |pair|
-        next if pair.empty?
-        key, separator, value = pair.partition('=')
-        if separator.empty?
+      # Bound the estimate by a short sample, including for inputs with
+      # a tiny qualifier limit or a large number of empty fields.
+      sample = raw.to_slice[0, Math.min(raw.bytesize, 512)]
+      capacity = Math.min(sample.count('&'.ord.to_u8) + 1, Math.min(max_qualifiers || 64, 64))
+      result = Hash(String, String).new(initial_capacity: capacity)
+      offset = 0
+      while offset < raw.bytesize
+        start = offset
+        stop = raw.byte_index('&', start) || raw.bytesize
+        offset = stop == raw.bytesize ? stop : stop + 1
+        next if stop == start
+        # Locate just the first equals sign inside this pair. Values may
+        # contain more equals signs, including in unescaped input.
+        segment = raw.to_slice[start, stop - start]
+        unless sep = segment.index('='.ord.to_u8)
+          pair = raw.byte_slice(start, segment.size)
           raise Purl::Error.new("Invalid qualifier '#{pair}': expected a key=value pair")
         end
-        next if value.empty?
+        next if sep == segment.size - 1
+        key = raw.byte_slice(start, sep)
         # ECMA-427 §5.6.6 requires lowercase ASCII keys. Only the opt-in
         # remediation path folds case, without decoding percent escapes.
         key = key.downcase(Unicode::CaseOptions::ASCII) if normalize_keys
-        unless QUALIFIER_KEY_PATTERN.matches?(key)
+        unless PackageURL.valid_qualifier_key?(key)
           raise Purl::Error.new("Invalid qualifier key '#{key}': must start with a lowercase letter and contain only lowercase ASCII letters, digits, '.', '_' or '-'")
         end
         # ECMA-427: "Each key shall be unique among all the keys of the
@@ -163,6 +175,7 @@ module Purl
         if max_qualifiers && result.size >= max_qualifiers
           raise Purl::Error.new("Package URL exceeds max_qualifiers")
         end
+        value = raw.byte_slice(start + sep + 1, segment.size - sep - 1)
         result[key] = Encoder.decode(value)
       end
       result.empty? ? nil : result

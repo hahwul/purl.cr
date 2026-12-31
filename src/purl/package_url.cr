@@ -23,6 +23,17 @@ module Purl
     # Valid qualifier key pattern: starts with lowercase letter, contains only [a-z0-9._\-]
     QUALIFIER_KEY_PATTERN = /\A[a-z][a-z0-9._\-]*\z/
 
+    # :nodoc:
+    # ASCII equivalent of QUALIFIER_KEY_PATTERN, shared by both validation paths.
+    def self.valid_qualifier_key?(key : String) : Bool
+      return false if key.empty? || !key.byte_at(0).chr.ascii_lowercase?
+      key.each_byte do |byte|
+        next if byte.chr.ascii_lowercase? || byte.chr.ascii_number?
+        return false unless byte == '.'.ord || byte == '_'.ord || byte == '-'.ord
+      end
+      true
+    end
+
     getter type : String
     getter namespace : String?
     getter name : String
@@ -203,13 +214,13 @@ module Purl
     private def normalize_qualifiers(qualifiers : Hash(String, String)?) : Hash(String, String)?
       return unless qualifiers
 
-      normalized = Hash(String, String).new
+      normalized = Hash(String, String).new(initial_capacity: Math.min(qualifiers.size, 256))
       qualifiers.each do |key, value|
         # The constructor lowercases decoded keys. The parser checks wire
         # keys first, with case repair available only by explicit request.
         k = key.downcase(Unicode::CaseOptions::ASCII)
         next if value.empty?
-        unless QUALIFIER_KEY_PATTERN.matches?(k)
+        unless PackageURL.valid_qualifier_key?(k)
           raise Purl::Error.new("Invalid qualifier key '#{k}': must start with a letter and contain only lowercase ASCII letters, digits, '.', '_' or '-'")
         end
         # Keys are compared after downcasing, so distinct keys in the input
